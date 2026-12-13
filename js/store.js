@@ -56,9 +56,9 @@ export async function updateTrack(id, patch) {
 const base = (extra) => ({ id: newId(), title: '', artist: '', duration: 0, fav: false, plays: 0, lastPlayed: 0, addedAt: Date.now(), ...extra });
 
 /** Título e canal do vídeo, pelo serviço oficial oEmbed. */
-async function youtubeInfo(ytId) {
+async function youtubeInfo(url) {
   try {
-    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(youtubeUrl(ytId))}`, { signal: AbortSignal.timeout(6000) });
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) return {};
     const j = await r.json();
     return { title: j.title, artist: j.author_name };
@@ -69,11 +69,32 @@ export async function addYoutube(link) {
   if (!ytId) return null;
   const old = allTracks().find((t) => t.ytId === ytId);
   if (old) return { track: old, existed: true };
-  const info = await youtubeInfo(ytId);
+  const info = await youtubeInfo(youtubeUrl(ytId));
   const track = base({ kind: 'yt', ytId, title: info.title || 'Vídeo do YouTube', artist: info.artist || '', untitled: !info.title });
   state.tracks.set(track.id, track);
   await save('tracks', track);
   return { track, existed: false };
+}
+/** Traz uma playlist do YouTube. Se ela já foi importada, só acrescenta o que for novo. */
+export async function importYoutubeList(listId, videoIds, onProgress) {
+  const tracks = new Array(videoIds.length);
+  let next = 0, ready = 0;
+  const worker = async () => {
+    while (next < videoIds.length) {
+      const i = next++;
+      tracks[i] = (await addYoutube(youtubeUrl(videoIds[i])))?.track;
+      onProgress(++ready, videoIds.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  const ids = tracks.filter(Boolean).map((t) => t.id);
+  let p = playlists().find((x) => x.source === listId);
+  if (!p) {
+    const { title } = await youtubeInfo(`https://www.youtube.com/playlist?list=${listId}`);
+    p = await createPlaylist(title || 'Playlist do YouTube');
+  }
+  await setPlaylist(p.id, { source: listId, items: [...new Set([...p.items, ...ids])] });
+  return p;
 }
 /** Duração do arquivo, ou 0 se o navegador não souber dizer. */
 function probe(file) {

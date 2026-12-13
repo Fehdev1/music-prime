@@ -28,7 +28,7 @@ const addButton = `<a class="btn" href="#adicionar">${icon('plus')}Adicionar mú
 
 const linkBox = `<form class="linkbox" data-form="link" novalidate>
   <label for="link">Link do YouTube</label>
-  <div class="field">${icon('link')}<input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="Cole o link do YouTube" aria-describedby="link-error"></div>
+  <div class="field">${icon('link')}<input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="Cole o link do YouTube ou da playlist" aria-describedby="link-error"></div>
   <p class="error" id="link-error" role="alert"></p>
   <div class="actions">
     <button class="btn main" type="submit">${icon('play')}Tocar agora</button>
@@ -97,6 +97,7 @@ function add() {
       <li>Se abrir uma página preta com o player, toque nos três pontinhos dele e escolha <strong>Baixar</strong>. No iPhone, use Compartilhar e <strong>Salvar em Arquivos</strong>.</li>
       <li>Volte aqui e toque em <strong>Arquivo</strong> para colocar na sua biblioteca.</li></ol>
       <p class="hint">Baixe só o que é seu, livre ou autorizado. Se o site entregar um .exe ou .apk, não abra.</p></section>
+    <section><h2>Trazer uma playlist</h2><p class="hint">No YouTube ou YouTube Music, abra a playlist, toque em Compartilhar e copie o link. Cole no campo acima e toque em <strong>Tocar agora</strong>. Ela precisa ser pública ou não listada. Para trazer as novidades depois, cole o mesmo link de novo.</p></section>
     ${'showDirectoryPicker' in window ? `<section><h2>Pasta de downloads</h2><p class="hint">${folder ? `Conectada: ${esc(folder.name)}. Quando você voltar ao app, ele avisa se chegou música nova.` : 'Conecte a pasta onde seus downloads caem e o app avisa quando chegar música nova.'}</p>
       <div class="actions"><button class="btn" data-act="folder">${icon('folder')}${folder ? 'Trocar pasta' : 'Conectar pasta'}</button>${folder ? `<button class="btn" data-act="scan">${icon('search')}Procurar novas</button>` : ''}</div></section>` : ''}`;
 }

@@ -182,6 +182,30 @@ export class Player {
     });
     return this.#ytReady;
   }
+  /** Lê os vídeos de uma playlist pública, sem tocar nada, em um player temporário. */
+  async readPlaylist(listId) {
+    await this.#loadYoutube();
+    const box = document.createElement('div'), slot = document.createElement('div');
+    box.className = 'reader';
+    box.inert = true;
+    box.append(slot);
+    document.body.append(box);
+    let temp, timer;
+    try {
+      return await new Promise((ok, no) => {
+        const bad = () => no(new Error('Não deu para ler esta playlist. Confira se ela é pública ou não listada.'));
+        timer = setTimeout(bad, 15000);
+        temp = new YT.Player(slot, {
+          width: 200, height: 200, playerVars: { origin: location.origin },
+          events: {
+            onReady: () => temp.cuePlaylist({ listType: 'playlist', list: listId }),
+            onStateChange: () => { const ids = temp.getPlaylist?.(); if (ids?.length) ok([...new Set(ids)]); },
+            onError: () => { const ids = temp.getPlaylist?.(); if (ids?.length) ok([...new Set(ids)]); else bad(); },
+          },
+        });
+      });
+    } finally { clearTimeout(timer); temp?.destroy?.(); box.remove(); }
+  }
   #ytState(code) {
     if (this.track?.kind !== 'yt') return;
     if (code === 1) {

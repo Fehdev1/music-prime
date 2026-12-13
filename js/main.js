@@ -1,6 +1,6 @@
 import { icon, primes } from './icons.js';
 import { coverUrl } from './covers.js';
-import { clock, isMedia, webUrl, youtubeId, youtubeUrl } from './links.js';
+import { clock, isMedia, webUrl, youtubeId, youtubePlaylistId, youtubeUrl } from './links.js';
 import { Player } from './player.js';
 import { startGlass } from './glass.js';
 import * as store from './store.js';
@@ -236,7 +236,22 @@ function typedVideo() {
   linkError(id ? '' : value.trim() ? 'Este link não é de um vídeo do YouTube. Copie o endereço do vídeo e cole aqui.' : 'Cole um link do YouTube primeiro.');
   return id;
 }
+async function addPlaylist(form, listId) {
+  const btn = form.querySelector('[type=submit]');
+  btn.disabled = true;
+  toast('Lendo a playlist…');
+  try {
+    const ids = await player.readPlaylist(listId);
+    const p = await store.importYoutubeList(listId, ids, (n, total) => toast(`Importando ${n} de ${total}…`));
+    form.reset();
+    location.hash = `playlist/${p.id}`;
+    refresh();
+    toast(`“${p.name}” importada com ${ids.length === 1 ? '1 música' : `${ids.length} músicas`}.`);
+  } catch (e) { toast(e?.message || 'Não deu para importar a playlist.'); } finally { btn.disabled = false; }
+}
 async function addLink(form) {
+  const listId = youtubePlaylistId(form.elements.link.value);
+  if (listId) { linkError(''); return addPlaylist(form, listId); }
   const id = typedVideo();
   if (!id) return;
   const btn = form.querySelector('[type=submit]');
@@ -249,6 +264,7 @@ async function addLink(form) {
   } finally { btn.disabled = false; }
 }
 async function download() {
+  if (youtubePlaylistId($('link').value)) return linkError('Para importar a playlist, toque em “Tocar agora”. Para baixar, cole o link de uma música por vez.');
   const id = typedVideo();
   if (!id) return;
   let copied = true;

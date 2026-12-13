@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { youtubeId, nameFromFile, clock, webUrl, isVideo } from '../js/links.js';
+import { youtubeId, youtubePlaylistId, nameFromFile, clock, webUrl, isVideo } from '../js/links.js';
 import { Queue } from '../js/queue.js';
 import { parseId3 } from '../js/id3.js';
 import { coverSvg } from '../js/covers.js';
@@ -14,6 +14,13 @@ test('reconhece os formatos de link do YouTube', () => {
 test('recusa o que não é vídeo do YouTube', () => {
   for (const u of ['', 'oi', 'https://evil.com/watch?v=M7lc1UVf-VE', 'https://youtube.com.evil.com/watch?v=M7lc1UVf-VE',
     'https://youtube.com/watch?v=curto', 'https://youtube.com/@canal', null]) assert.equal(youtubeId(u), null, String(u));
+});
+test('reconhece link de playlist', () => {
+  const id = 'PLOU2XLYxmsII9mzQ-Xxug4l2o04JBrkLV';
+  assert.equal(youtubePlaylistId(`https://music.youtube.com/playlist?list=${id}&si=x`), id);
+  assert.equal(youtubePlaylistId(`youtube.com/playlist?list=${id}`), id);
+  for (const u of [`https://evil.com/playlist?list=${id}`, `https://youtube.com/watch?v=M7lc1UVf-VE&list=${id}`, 'https://youtube.com/playlist', ''])
+    assert.equal(youtubePlaylistId(u), null, u);
 });
 test('site de download só aceita http(s)', () => {
   assert.equal(webUrl('javascript:alert(1)'), null);

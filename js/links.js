@@ -16,6 +16,15 @@ export function youtubeId(text) {
   return id && ID.test(id) ? id : null;
 }
 
+/** Devolve o ID de um link de playlist (youtube.com/playlist?list=…), ou null. */
+export function youtubePlaylistId(text) {
+  try {
+    const raw = String(text ?? '').trim(), url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    const id = url.searchParams.get('list');
+    return /^(www\.|m\.|music\.)?youtube\.com$/i.test(url.hostname) && url.pathname === '/playlist' && /^[\w-]{10,64}$/.test(id ?? '') ? id : null;
+  } catch { return null; }
+}
+
 export const youtubeUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 
 /** Só aceita endereços http(s). */
