@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="verde">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0E1813">
+  <meta name="description" content="Seu player: links do YouTube e arquivos do aparelho na mesma fila.">
+  <title>Music Prime</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=Unbounded:wght@500..700&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/glass.css">
+</head>
+<body>
+  <div class="aura" id="aura" aria-hidden="true"><img alt=""><img alt=""></div>
+  <a class="skip" href="#main" data-act="skip">Ir para o conteúdo</a>
+  <nav class="side" id="side" aria-label="Principal"></nav>
+  <main id="main" tabindex="-1"></main>
+  <aside class="panel" id="panel" aria-label="Tocando agora"></aside>
+  <div class="stage" id="stage">
+    <div class="art" id="art"></div>
+    <video id="video" playsinline controls></video>
+    <div class="yt" id="yt"></div>
+  </div>
+  <footer class="bar" id="bar" aria-label="Player"></footer>
+  <nav class="tabs" id="tabs" aria-label="Navegação"></nav>
+  <audio id="audio" preload="auto"></audio>
+  <input id="files" type="file" accept="audio/*,video/*,.mp3,.m4a,.mp4,.flac,.ogg,.opus,.wav" multiple hidden>
+  <dialog id="dialog"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="drop" id="drop" aria-hidden="true">Solte para adicionar à biblioteca</div>
+  <noscript>O Music Prime precisa de JavaScript para funcionar.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
