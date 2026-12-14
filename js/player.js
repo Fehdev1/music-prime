@@ -14,13 +14,14 @@ export class Player {
   track = null;
   status = 'idle'; // idle | loading | playing | paused
   #yt; #ytReady; #url; #turn = 0; #started = false; #volume = 1;
+  #away = false; #pausedAt = 0; #byUser = false; #ytCut = false;
 
   constructor({ audio, video, ytSlot, onChange, onTime, onError }) {
     Object.assign(this, { audio, video, ytSlot, onChange, onTime, onError });
     for (const el of [audio, video]) {
       const mine = () => this.track?.kind === 'file' && el === this.el;
       el.addEventListener('playing', () => mine() && this.#set('playing'));
-      el.addEventListener('pause', () => mine() && !el.ended && this.status !== 'loading' && this.#set('paused'));
+      el.addEventListener('pause', () => mine() && !el.ended && this.status !== 'loading' && (this.#pausedAt = Date.now(), this.#set('paused')));
       el.addEventListener('ended', () => mine() && this.#ended());
       el.addEventListener('timeupdate', () => mine() && this.#tick());
       el.addEventListener('loadedmetadata', () => mine() && this.#tick());
@@ -29,10 +30,11 @@ export class Player {
     }
     setInterval(() => this.track?.kind === 'yt' && this.status === 'playing' && this.#tick(), 400);
     this.#mediaKeys();
+    document.addEventListener('visibilitychange', () => this.#screen(document.visibilityState === 'hidden'));
   }
   get showsVideo() { return this.track?.kind === 'yt' || Boolean(this.track?.video && state.settings.watch); }
   /** Vídeos do aparelho no modo "só ouvir" usam o elemento de áudio. */
-  get el() { return this.track?.video && state.settings.watch ? this.video : this.audio; }
+  get el() { return this.track?.video && state.settings.watch && !this.#away ? this.video : this.audio; }
   get time() { return (this.track?.kind === 'yt' ? this.#yt?.getCurrentTime?.() : this.el.currentTime) || 0; }
   get duration() {
     const d = this.track?.kind === 'yt' ? this.#yt?.getDuration?.() : this.el.duration;
@@ -44,6 +46,7 @@ export class Player {
   toggle() {
     if (!this.track) return;
     const on = this.status === 'playing';
+    this.#byUser = on;
     if (this.track.kind === 'yt') {
       if (!this.#yt?.playVideo) { if (this.status !== 'loading') this.#open(this.track.id); }
       else if (on) this.#yt.pauseVideo();
@@ -81,7 +84,22 @@ export class Player {
     now.currentTime = at;
     before.removeAttribute('src');
     before.load();
-    if (was === 'playing') now.play().catch((e) => this.#blocked(e));
+    if (was !== 'paused') now.play().catch((e) => this.#blocked(e));
+  }
+  /** O celular pausa vídeos com a tela bloqueada. Para o som seguir, o vídeo do aparelho passa para o elemento de áudio e volta depois. */
+  #screen(hidden) {
+    if (this.track?.kind === 'yt') {
+      if (hidden) this.#ytCut = this.status === 'playing';
+      else if (this.#ytCut) {
+        this.#ytCut = false;
+        setTimeout(() => this.track?.kind === 'yt' && this.status === 'paused' && !this.#byUser &&
+          this.onError('O YouTube pausa com a tela bloqueada. Para ouvir assim, use músicas adicionadas por arquivo.'), 600);
+      }
+    }
+    if (!matchMedia('(pointer: coarse)').matches || document.pictureInPictureElement || hidden === this.#away) return;
+    // O aparelho pode pausar um instante antes de avisar que a tela apagou.
+    if (hidden && this.status === 'paused' && !this.#byUser && this.showsVideo && Date.now() - this.#pausedAt < 500) this.status = 'playing';
+    this.swapMode(() => { this.#away = hidden; });
   }
   /** Música apagada da biblioteca. */
   forget(id) {
@@ -101,6 +119,7 @@ export class Player {
     const turn = ++this.#turn;
     this.#silence();
     this.track = track;
+    this.#byUser = false;
     this.#started = false;
     this.#set('loading');
     this.onTime(0, track.duration);
