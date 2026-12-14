@@ -3,6 +3,8 @@ import { Queue } from './queue.js';
 import { state, getFile, updateTrack } from './store.js';
 import { coverUrl } from './covers.js';
 
+// Modo de privacidade do player oficial: menos rastreamento. Anúncios ainda podem aparecer.
+const YT_HOST = 'https://www.youtube-nocookie.com';
 const YT_ERRORS = {
   2: 'Este link do YouTube não é válido.', 5: 'O YouTube não conseguiu tocar este vídeo aqui.',
   100: 'Este vídeo foi removido ou é privado.', 101: 'O dono deste vídeo só permite assistir no YouTube.',
@@ -183,7 +185,7 @@ export class Player {
         const slot = document.createElement('div');
         this.ytSlot.replaceChildren(slot);
         const p = new YT.Player(slot, {
-          width: '100%', height: '100%',
+          host: YT_HOST, width: '100%', height: '100%',
           playerVars: { playsinline: 1, rel: 0, origin: location.origin },
           events: {
             onReady: () => { clearTimeout(timer); this.#yt = p; ok(p); },
@@ -215,7 +217,7 @@ export class Player {
         const bad = () => no(new Error('Não deu para ler esta playlist. Confira se ela é pública ou não listada.'));
         timer = setTimeout(bad, 15000);
         temp = new YT.Player(slot, {
-          width: 200, height: 200, playerVars: { origin: location.origin },
+          host: YT_HOST, width: 200, height: 200, playerVars: { origin: location.origin },
           events: {
             onReady: () => temp.cuePlaylist({ listType: 'playlist', list: listId }),
             onStateChange: () => { const ids = temp.getPlaylist?.(); if (ids?.length) ok([...new Set(ids)]); },
